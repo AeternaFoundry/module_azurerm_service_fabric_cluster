@@ -241,6 +241,46 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.service_fabric_clusters : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        contains(["Bronze", "Gold", "None", "Platinum", "Silver"], v.reliability_level)
+      )
+    ])
+    error_message = "must be one of: Bronze, Gold, None, Platinum, Silver"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        contains(["Automatic", "Manual"], v.upgrade_mode)
+      )
+    ])
+    error_message = "must be one of: Automatic, Manual"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.service_fabric_zonal_upgrade_mode == null || (contains(["Hierarchical", "Parallel"], v.service_fabric_zonal_upgrade_mode))
+      )
+    ])
+    error_message = "must be one of: Hierarchical, Parallel"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.vmss_zonal_upgrade_mode == null || (contains(["Hierarchical", "Parallel"], v.vmss_zonal_upgrade_mode))
+      )
+    ])
+    error_message = "must be one of: Hierarchical, Parallel"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
         v.azure_active_directory == null || (can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", v.azure_active_directory.tenant_id)))
       )
     ])
@@ -329,6 +369,54 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.health_check_retry_timeout == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.health_check_retry_timeout))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.health_check_stable_duration == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.health_check_stable_duration))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.health_check_wait_duration == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.health_check_wait_duration))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.upgrade_domain_timeout == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.upgrade_domain_timeout))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.upgrade_replica_set_check_timeout == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.upgrade_replica_set_check_timeout))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
+        v.upgrade_policy == null || (v.upgrade_policy.upgrade_timeout == null || (can(regex("^(\\d+\\.)?([0-1][0-9]|[2][0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9][0-9])?$", v.upgrade_policy.upgrade_timeout))))
+      )
+    ])
+    error_message = "The timeout duration must be in this format [d.]hh:mm:ss[.ms]."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
         v.upgrade_policy == null || (v.upgrade_policy.health_policy == null || (v.upgrade_policy.health_policy.max_unhealthy_applications_percent == null || (v.upgrade_policy.health_policy.max_unhealthy_applications_percent >= 0 && v.upgrade_policy.health_policy.max_unhealthy_applications_percent <= 100)))
       )
     ])
@@ -369,11 +457,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.service_fabric_clusters : (
+        alltrue([for item in v.node_type : (item.durability_level == null || (contains(["Bronze", "Gold", "Silver"], item.durability_level)))])
+      )
+    ])
+    error_message = "must be one of: Bronze, Gold, Silver"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.service_fabric_clusters : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 17 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
